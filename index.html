@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing parametric or non-parametric tests</title>
+<style>
+:root{--text:#1b1b1b;--text2:#5e5e5e;--rule:#cdcdcd;--rule2:#e5e5e5;--head:#f2f2f2;--grid:#ebebeb;--link:#0b57d0;--nav:#fff3ea;--navb:#e0955c;--s1:#257de0;--s2:#f47230;--s3:#00b894;--fill:#cfcfcb;--bg:#ffffff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+.layout{display:grid;grid-template-columns:240px minmax(0,860px);gap:40px;max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+nav{position:sticky;top:20px;align-self:start;font-size:14px}
+nav .t{font-weight:600;margin:0 0 8px}
+nav a{display:block;color:var(--text);text-decoration:none;padding:5px 10px;border-left:2px solid transparent;line-height:1.35}
+nav a:hover{text-decoration:underline}
+nav a.on{background:var(--nav);border-left-color:var(--navb)}
+h1{font-size:36px;font-weight:400;line-height:1.2;margin:0 0 14px}
+h2{font-size:27px;font-weight:400;margin:44px 0 10px;padding-top:4px}
+h3{font-size:18px;font-weight:600;margin:24px 0 6px}
+p{margin:0 0 12px}
+a{color:var(--link)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 6px}
+th,td{border:1px solid var(--rule);padding:8px 12px;text-align:left;vertical-align:top}
+thead th{background:var(--head);font-weight:600}
+tbody th{font-weight:600}
+caption{caption-side:bottom;text-align:left;font-size:13px;color:var(--text2);padding-top:6px}
+.intro th{width:150px}
+.note{font-size:13px;color:var(--text2)}
+.fig{margin:14px 0 4px}
+.figcap{font-size:13px;color:var(--text2);margin:6px 0 16px;max-width:760px}
+.ctl{display:flex;align-items:center;gap:8px}
+.ctl input[type=range]{width:150px;accent-color:var(--s1)}
+.ctl output{min-width:42px;font-variant-numeric:tabular-nums}
+.ctab{width:auto}
+.ctab td,.ctab th{padding:5px 12px}
+select,button,textarea{font:inherit;font-size:14px;color:inherit;background:#fff;border:1px solid var(--rule);border-radius:3px}
+select{padding:3px 6px}
+button{padding:4px 10px;cursor:pointer}
+button:hover{background:var(--head)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.presets button{font-size:13px}
+.pops{display:flex;gap:6px;flex-wrap:wrap}
+.readout{border-left:3px solid var(--rule);padding:4px 12px;margin:10px 0 0;font-size:15px}
+textarea{width:100%;height:180px;padding:8px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.panels{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.panel{text-align:center}
+.panel h4{margin:0;font-size:13px;font-weight:600}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.refs{font-size:14px;padding-left:20px}
+.refs li{margin:0 0 6px}
+svg{display:block;overflow:visible}
+svg text{fill:var(--text2);font-size:11px}
+svg .lab{fill:var(--text);font-size:12px}
+.grid{stroke:var(--grid)}
+.axis{stroke:var(--text2)}
+.ref{stroke:var(--s2);stroke-width:2}
+.alpha{stroke:var(--text);stroke-width:1.5;stroke-dasharray:5 4}
+.pt{fill:var(--s1);stroke:#fff;stroke-width:2}
+.area{fill:var(--fill)}
+.curve{fill:none;stroke:var(--text);stroke-width:1.5}
+.rug{fill:var(--text)}
+.bar{fill:var(--fill);stroke:#fff;stroke-width:2}
+.b0{fill:var(--s1)}.b1{fill:var(--s2)}.b2{fill:var(--s3)}
+.ci{stroke:var(--text);stroke-width:1.5}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<div class="t">Contents</div>
+<a href="#s1">1. Parametric and non-parametric tests</a>
+<a href="#s2">2. The assumptions: normality and homoscedasticity</a>
+<a href="#s3">3. Test options for common designs</a>
+<a href="#s4">4. Why parametric tests are robust</a>
+<a href="#s5">5. Testing for normality: Shapiro–Wilk</a>
+<a href="#s6">6. Steps before choosing a non-parametric test</a>
+<a href="#s7">7. Check your own data</a>
+<a href="#refs">References</a>
+</nav>
+<main>
+<h1>Choosing between parametric and non-parametric tests</h1>
+<p>A short guide based on the <a href="https://biostathandbook.com/onewayanova.html"><i>Handbook of Biological Statistics</i></a>. The simulations run in your browser.</p>
+
+<h2 id="s1">1. Parametric and non-parametric tests</h2>
+<p>Every hypothesis test reduces the data to a test statistic, then asks how often a value at least that extreme would arise if the null hypothesis were true. Answering that requires the <b>sampling distribution of the statistic under H<sub>0</sub></b>. The two families of tests differ in where that distribution comes from.</p>
+<h3>Parametric tests</h3>
+<p>A parametric test assumes the observations are drawn from a particular family of distributions, described by a small number of <i>parameters</i>. For t-tests and ANOVA the family is the normal distribution, with a mean μ for each group and one common standard deviation σ. The hypotheses are statements about those parameters (for one-way ANOVA, H<sub>0</sub>: μ<sub>1</sub> = μ<sub>2</sub> = μ<sub>3</sub>). If the assumptions hold, the test statistic follows a known distribution: t for a t-test, F for ANOVA. The P value is read from that distribution, and the parameter estimates (group means, the pooled SD) come with confidence intervals in the original units.</p>
+<h3>Non-parametric (rank-based) tests</h3>
+<p>A rank-based test replaces each observation by its rank in the pooled data. If every group comes from the same distribution, every way of assigning the ranks to groups is equally likely. The null distribution of the statistic (U, H, or the signed-rank sum) then follows from counting those arrangements, without assuming normality. That freedom has three costs:</p>
+<ul>
+<li><b>A different null hypothesis.</b> Kruskal–Wallis tests whether the groups have the same mean rank. It is not a test of means. It is a test of medians only if the groups have the same distribution shape.</li>
+<li><b>Less information.</b> Ranks discard how far apart the values are. When the data really are normal, the Mann–Whitney test has an asymptotic relative efficiency of 3/π ≈ 0.95 compared with the t-test, so it needs about 5% more observations for the same power. With heavy-tailed data the advantage can reverse.</li>
+<li><b>Coarse P values at small n.</b> With few observations there are few possible rank arrangements, so the smallest attainable P can be close to 0.05.</li>
+</ul>
+<h3>Means vs ranks</h3>
+<p>The same two groups are shown below as raw values and as ranks. Drag the largest value in group B further out. The t-test responds to how far it is, through both the mean and the SD. The rank test only sees that it is still the largest value.</p>
+<div class="ctl"><span>Largest value in group B</span><input type="range" id="olX" min="7.2" max="30" step="0.2" value="7.2"><output id="olXv"></output></div>
+<div class="row fig" id="olPlot"></div>
+<div class="readout" id="olText"></div>
+<table>
+<thead><tr><th></th><th>Parametric (t-test, ANOVA)</th><th>Rank-based (Mann–Whitney, Kruskal–Wallis)</th></tr></thead>
+<tbody>
+<tr><th>Assumes</th><td>Normal distribution within groups; equal SDs across groups; independent observations</td><td>Same distribution shape in every group; independent observations</td></tr>
+<tr><th>Null hypothesis</th><td>Population means are equal</td><td>Mean ranks are equal (medians, if shapes match)</td></tr>
+<tr><th>Null distribution from</th><td>Theory (t, F)</td><td>Counting rank arrangements</td></tr>
+<tr><th>Power with normal data</th><td>Highest</td><td>Slightly lower (efficiency ≈ 0.95)</td></tr>
+<tr><th>Reports</th><td>Means, differences and CIs in original units</td><td>Ranks; effect sizes are harder to interpret</td></tr>
+</tbody>
+</table>
+<p>Parametric tests about means tolerate non-normal data for a structural reason. By the central limit theorem, the sampling distribution of a mean approaches normal as n grows, whatever the shape of the raw data. The test statistic depends on the data mainly through means, so its distribution stays close to the theoretical one. Section 4 shows this directly.</p>
+
+<h2 id="s2">2. The assumptions: normality and homoscedasticity</h2>
+<h3>Normality</h3>
+<p>Within each group, observations are assumed to come from a normally distributed population. Equivalently, the residuals (each value minus its group mean) are normal. For a paired t-test the assumption applies to the differences, not the raw values. The assumption concerns the <i>population</i>. Small samples never look perfectly normal even when the population is. Typical departures are skew, heavy tails or outliers, and bimodality.</p>
+<h3>Homoscedasticity (equal variances)</h3>
+<p>All groups are assumed to share one population standard deviation (σ<sub>1</sub> = σ<sub>2</sub> = σ<sub>3</sub>). ANOVA pools the within-group variability into a single estimate, MS<sub>within</sub>, which forms the denominator of F. The pooled estimate weights each group by its degrees of freedom, so large groups dominate it.</p>
+<p><b>Rank-based tests do not fix heteroscedasticity.</b> They assume equal shapes, and groups with different SDs have different shapes. The alternative is Welch's t-test or Welch's ANOVA, which estimate each group's variance separately.</p>
+<table class="fig" id="assump"></table>
+
+<h2 id="s3">3. Test options for common designs</h2>
+<table>
+<thead><tr><th>Design</th><th>Parametric test</th><th>If SDs are unequal</th><th>Non-parametric test</th></tr></thead>
+<tbody>
+<tr><td>Two independent groups</td><td>Two-sample t-test</td><td>Welch's t-test</td><td>Mann–Whitney U</td></tr>
+<tr><td>Two paired conditions</td><td>Paired t-test</td><td>Not applicable (the test uses the differences)</td><td>Wilcoxon signed-rank</td></tr>
+<tr><td>Three or more independent groups</td><td>One-way ANOVA</td><td>Welch's ANOVA</td><td>Kruskal–Wallis</td></tr>
+<tr><td>Three or more repeated conditions</td><td>Repeated-measures ANOVA</td><td>Sphericity correction (Greenhouse–Geisser)</td><td>Friedman</td></tr>
+<tr><td>Association between two measurements</td><td>Pearson correlation / linear regression</td><td>Not applicable</td><td>Spearman rank correlation</td></tr>
+</tbody>
+</table>
+
+<h2 id="s4">4. Why parametric tests are robust</h2>
+<p>All three groups below come from populations with the <b>same mean</b>, so the null hypothesis is true and every significant result is a false positive. Each run simulates 4,000 experiments and records how often each test gives P &lt; 0.05. A test that behaves correctly rejects about 5% of the time.</p>
+<div class="presets" id="presets"></div>
+<table class="ctab" id="simControls"></table>
+<div class="fig">
+<div class="note">Populations (dots: one simulated sample)</div>
+<div class="pops" id="pops"></div>
+<div id="fpr" style="margin-top:14px"></div>
+</div>
+
+<h2 id="s5">5. Testing for normality: Shapiro–Wilk</h2>
+<p>The Shapiro–Wilk test (Shapiro &amp; Wilk 1965) tests H<sub>0</sub>: the sample was drawn from a normal distribution. Its statistic is</p>
+<p style="text-align:center">W = (Σ a<sub>i</sub> x<sub>(i)</sub>)² / Σ (x<sub>i</sub> − x̄)²</p>
+<p>where x<sub>(i)</sub> are the sorted observations and the weights a<sub>i</sub> are derived from the expected order statistics of a normal sample. W is essentially the squared correlation between the sorted data and the normal quantiles, that is, how straight the Q-Q plot is. W = 1 is perfectly straight, and P &lt; 0.05 means "reject normality."</p>
+<p>Formal normality tests are not recommended. Looking at the data is more informative, because the test answers a different question from the one you need:</p>
+<ul>
+<li><b>Small n:</b> low power. Clearly non-normal samples often give P &gt; 0.05, and that is not evidence of normality.</li>
+<li><b>Large n:</b> high power. It flags trivial departures, exactly when the central limit theorem makes ANOVA most robust.</li>
+<li><b>Neither case</b> says how much the departure affects <i>your</i> test.</li>
+</ul>
+<p>Pick a distribution, then use the sliders to see what a sample with a given Shapiro–Wilk P looks like at a given n. The table beside the plot shows how often each test gives a false positive if three groups of that size came from the same population. Shapiro–Wilk can reject normality while ANOVA stays at or below 5%. With strong skew it falls below 5%, meaning it becomes conservative and loses some power, but it does not produce extra false positives.</p>
+<table class="ctab">
+<tr><td>Distribution</td><td><select id="swShape"></select></td></tr>
+<tr><td>Sample size n</td><td><div class="ctl"><input type="range" id="swN" min="4" max="100" value="7"><output id="swNv">7</output></div></td></tr>
+<tr><td>Shapiro–Wilk P</td><td><div class="ctl"><input type="range" id="swP" min="0" max="10" value="4"><output id="swPv"></output></div></td></tr>
+</table>
+<div class="row fig">
+<div><div id="swPlot"></div><div class="readout" id="swText"></div></div>
+<table class="ctab" id="swFp" style="margin-top:20px"></table>
+</div>
+
+<h2 id="s6">6. Steps before choosing a non-parametric test</h2>
+<table>
+<thead><tr><th>Step</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>1. Design for equal n</td><td>Use equal sample sizes when you can. With a balanced design, ANOVA is insensitive to all but large differences in SD.</td></tr>
+<tr><td>2. Plot each group</td><td>Make a histogram and Q-Q plot of each group (or of the differences, for paired data). Look for strong skew, outliers or bimodality.</td></tr>
+<tr><td>3. Don't rely on a normality test</td><td>Judge from the plots, not from Shapiro–Wilk P (section 5). Also check what is standard in your field.</td></tr>
+<tr><td>4. Compare SDs</td><td>Compute the largest SD divided by the smallest. With equal n, worry only at about 3× with n &lt; 10. With unequal n, use Welch's unless the SDs are very similar. Bartlett's test is sensitive to non-normality, and Levene's is less sensitive but less powerful.</td></tr>
+<tr><td>5. Transform</td><td>Log for size or concentration data, especially when the SD grows with the mean. Add a small constant (such as 0.5) if there are zeros. Square root for counts. Arcsine-square root for proportions, though logistic regression is usually better for those. Choose the transformation before testing, from pilot data or field convention. Trying several until one is significant is not legitimate. Back-transform means and confidence limits for reporting.</td></tr>
+<tr><td>6. If SDs still differ</td><td>Use Welch's t-test (two groups) or Welch's ANOVA. A rank-based test does not solve this.</td></tr>
+<tr><td>7. Non-parametric as a last resort</td><td>Use a rank-based test if the data are still severely non-normal and the groups share a distribution shape, or if the data are truly ranks. Report it as a test of ranks, not means. If you use ANOVA on extremely non-normal data, be cautious when P is not well below 0.05.</td></tr>
+<tr><td>8. Check the minimum attainable P</td><td>At small n, a rank test may be unable to reach significance. The Wilcoxon signed-rank test with n = 7 pairs cannot give a two-sided P below 2/2<sup>7</sup> = 0.016, which is barely under a Bonferroni threshold for three comparisons.</td></tr>
+</tbody>
+</table>
+
+<h2 id="s7">7. Check your own data</h2>
+<p>Paste columns with a header row, separated by commas or tabs (copying from Excel works). For independent groups, each column is a group, and blank cells are allowed. For paired data, each row is a subject, and the plots show the differences between each pair of conditions, which is what paired tests analyse.</p>
+<div class="row">
+<div style="flex:1 1 380px"><textarea id="dataIn"></textarea><div class="note">The pre-filled values are made up.</div></div>
+<table class="ctab">
+<tr><td>Design</td><td><select id="dMode"><option value="paired">Paired / repeated measures</option><option value="indep">Independent groups</option></select></td></tr>
+<tr><td>Transformation</td><td><select id="dTr"></select></td></tr>
+<tr><td></td><td><button id="dGo">Plot</button></td></tr>
+</table>
+</div>
+<div class="panels" id="dPanels"></div>
+<div class="readout" id="dText"></div>
+<h3>Which test keeps false positives near 5% for this data?</h3>
+<p>The group means are removed so the null hypothesis is true while each group keeps its own shape and SD. The data are then resampled into 2,000 simulated experiments of the same size (smoothed bootstrap), and each test is run on every one. The best test is the one closest to 5%, not the lowest: a test well below 5% is conservative and loses power. With small n this is a rough guide, because every resample reuses the same few values.</p>
+<div id="dFpr"></div>
+
+<h2 id="refs">References</h2>
+<ol class="refs">
+<li>McDonald, J.H. (2014). <i>Handbook of Biological Statistics</i>, 3rd ed. Sparky House Publishing, Baltimore. Pages used: <a href="https://biostathandbook.com/onewayanova.html">One-way anova</a>, <a href="https://biostathandbook.com/normality.html">Normality</a>, <a href="https://biostathandbook.com/homoscedasticity.html">Homoscedasticity and heteroscedasticity</a>, <a href="https://biostathandbook.com/transformation.html">Data transformations</a>, <a href="https://biostathandbook.com/kruskalwallis.html">Kruskal–Wallis test</a>.</li>
+<li>Shapiro, S.S., Wilk, M.B. (1965). An analysis of variance test for normality (complete samples). <i>Biometrika</i> 52: 591–611.</li>
+<li>Royston, P. (1995). Remark AS R94: a remark on algorithm AS 181, the W-test for normality. <i>Applied Statistics</i> 44: 547–551. (Algorithm used on this page.)</li>
+<li>Welch, B.L. (1951). On the comparison of several mean values: an alternative approach. <i>Biometrika</i> 38: 330–336.</li>
+</ol>
+</main>
+</div>
+
+<script>
+// STATS-BEGIN
+const rnorm=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1));};
+const tiny=v=>Math.abs(v)<1e-300?1e-300:v;
+function lgamma(x){
+  const c=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  x-=1;let a=0.99999999999980993;const t=x+7.5;
+  c.forEach((v,i)=>a+=v/(x+i+1));
+  return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
+}
+function betacf(a,b,x){
+  let c=1,d=1/tiny(1-(a+b)*x/(a+1)),h=d;
+  for(let m=1;m<=300;m++){
+    const m2=2*m;
+    let aa=m*(b-m)*x/((a-1+m2)*(a+m2));
+    d=1/tiny(1+aa*d);c=tiny(1+aa/c);h*=d*c;
+    aa=-(a+m)*(a+b+m)*x/((a+m2)*(a+1+m2));
+    d=1/tiny(1+aa*d);c=tiny(1+aa/c);
+    const del=d*c;h*=del;
+    if(Math.abs(del-1)<3e-14)break;
+  }
+  return h;
+}
+function ibeta(x,a,b){
+  const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;
+}
+const pF=(F,d1,d2)=>ibeta(d2/(d2+d1*F),d2/2,d1/2); // upper tail
+function gammaQ(a,x){ // upper regularized gamma
+  const pre=Math.exp(-x+a*Math.log(x)-lgamma(a));
+  if(x<a+1){let s=1/a,t=s;for(let n=1;n<500&&t>s*1e-15;n++){t*=x/(a+n);s+=t;}return 1-s*pre;}
+  let b=x+1-a,c=1e300,d=1/b,h=d;
+  for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=1/tiny(an*d+b);c=tiny(b+an/c);const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break;}
+  return pre*h;
+}
+const pChi=(x,k)=>gammaQ(k/2,x/2);
+function erfc(x){
+  const z=Math.abs(x),t=1/(1+0.5*z),r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?r:2-r;
+}
+const pnorm=x=>0.5*erfc(-x/Math.SQRT2);
+function qnorm(p){ // Acklam
+  const a=[-39.69683028665376,220.9460984245205,-275.9285104469687,138.3577518672690,-30.66479806614716,2.506628277459239],
+    b=[-54.47609879822406,161.5858368580409,-155.6989798598866,66.80131188771972,-13.28068155288572],
+    c=[-0.007784894002430293,-0.3223964580411365,-2.400758277161838,-2.549732539343734,4.374664141464968,2.938163982698783],
+    d=[0.007784695709041462,0.3224671290700398,2.445134137142996,3.754408661907416];
+  const tail=q=>(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  if(p<0.02425)return tail(Math.sqrt(-2*Math.log(p)));
+  if(p>1-0.02425)return -tail(Math.sqrt(-2*Math.log(1-p)));
+  const q=p-0.5,r=q*q;
+  return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function anova(gs){
+  const k=gs.length,N=gs.reduce((s,g)=>s+g.length,0),gm=mean(gs.flat());
+  let ssb=0,ssw=0;
+  gs.forEach(g=>{const m=mean(g);ssb+=g.length*(m-gm)**2;g.forEach(v=>ssw+=(v-m)**2);});
+  return pF((ssb/(k-1))/(ssw/(N-k)),k-1,N-k);
+}
+function welch(gs){
+  const k=gs.length,n=gs.map(g=>g.length),m=gs.map(mean),w=gs.map((g,i)=>n[i]/sd(g)**2),W=w.reduce((s,v)=>s+v,0),
+    mw=w.reduce((s,v,i)=>s+v*m[i],0)/W,A=w.reduce((s,v,i)=>s+v*(m[i]-mw)**2,0)/(k-1),
+    tmp=w.reduce((s,v,i)=>s+(1-v/W)**2/(n[i]-1),0),B=1+2*(k-2)/(k*k-1)*tmp;
+  return pF(A/B,k-1,(k*k-1)/(3*tmp));
+}
+function kruskal(gs){ // continuous data, no tie correction
+  const all=gs.flatMap((g,i)=>g.map(v=>[v,i])).sort((a,b)=>a[0]-b[0]),N=all.length,R=gs.map(()=>0);
+  all.forEach(([,i],r)=>R[i]+=r+1);
+  const H=12/(N*(N+1))*R.reduce((s,r,i)=>s+r*r/gs[i].length,0)-3*(N+1);
+  return pChi(H,gs.length-1);
+}
+function shapiro(x){ // Royston 1995, as in scipy swilk
+  const n=x.length,y=[...x].sort((a,b)=>a-b),ybar=mean(y),ss=y.reduce((s,v)=>s+(v-ybar)**2,0);
+  if(n===3){const W=(Math.SQRT1_2*(y[2]-y[0]))**2/ss;return{W,p:Math.max(0,6/Math.PI*(Math.asin(Math.sqrt(W))-Math.asin(Math.sqrt(0.75))))};}
+  const poly=(c,v)=>c.reduce((s,ci,i)=>s+ci*v**i,0),
+    m=y.map((_,i)=>qnorm((i+1-0.375)/(n+0.25))),mm=m.reduce((s,v)=>s+v*v,0),u=1/Math.sqrt(n),
+    an=poly([0,0.221157,-0.147981,-2.071190,4.434685,-2.706056],u)+m[n-1]/Math.sqrt(mm),
+    an1=poly([0,0.042981,-0.293762,-1.752461,5.682633,-3.582633],u)+m[n-2]/Math.sqrt(mm),
+    big=n>5,
+    phi=big?(mm-2*m[n-1]**2-2*m[n-2]**2)/(1-2*an**2-2*an1**2):(mm-2*m[n-1]**2)/(1-2*an**2),
+    a=m.map(v=>v/Math.sqrt(phi));
+  a[n-1]=an;a[0]=-an;
+  if(big){a[n-2]=an1;a[1]=-an1;}
+  const W=a.reduce((s,v,i)=>s+v*y[i],0)**2/ss,w1=Math.log(1-W),L=Math.log(n),
+    z=n<=11
+      ?(-Math.log(poly([-2.273,0.459],n)-w1)-poly([0.5440,-0.39978,0.025054,-0.0006714],n))/Math.exp(poly([1.3822,-0.77857,0.062767,-0.0020322],n))
+      :(w1-poly([-1.5861,-0.31082,-0.083751,0.0038915],L))/Math.exp(poly([-0.4803,-0.082676,0.0030302],L));
+  return{W,p:1-pnorm(z)};
+}
+// populations standardized to mean 0, SD 1
+const npdf=(x,m=0,s=1)=>Math.exp(-(((x-m)/s)**2)/2)/(s*Math.sqrt(2*Math.PI));
+const lnShape=(s,name)=>{
+  const m=Math.exp(s*s/2),k=Math.sqrt((Math.exp(s*s)-1)*Math.exp(s*s));
+  return{name,r:()=>(Math.exp(s*rnorm())-m)/k,pdf:x=>{const y=m+k*x;return y>0?k*Math.exp(-(Math.log(y)**2)/(2*s*s))/(y*s*Math.sqrt(2*Math.PI)):0;}};
+};
+const SHAPES={
+  normal:{name:'Normal',r:rnorm,pdf:x=>npdf(x)},
+  skew:lnShape(0.5,'Skewed (lognormal)'),
+  vskew:lnShape(1,'Very skewed (lognormal)'),
+  uniform:{name:'Uniform (flat)',r:()=>(Math.random()-0.5)*Math.sqrt(12),pdf:x=>Math.abs(x)<=Math.sqrt(3)?1/(2*Math.sqrt(3)):0},
+  bimodal:{name:'Bimodal',r:()=>(Math.random()<0.5?-0.9:0.9)+0.4359*rnorm(),pdf:x=>0.5*(npdf(x,-0.9,0.4359)+npdf(x,0.9,0.4359))}
+};
+function pairedT(d){const t=mean(d)/(sd(d)/Math.sqrt(d.length));return pF(t*t,1,d.length-1);}
+const srCache={};
+function srDist(n){ // counts of signed-rank sums, exact
+  return srCache[n]??=(()=>{let c=[1];for(let i=1;i<=n;i++){const nc=Array(c.length+i).fill(0);c.forEach((v,w)=>{nc[w]+=v;nc[w+i]+=v;});c=nc;}return c;})();
+}
+function signedRank(d){ // exact two-sided, assumes no ties or zeros
+  const n=d.length,o=[...d.keys()].sort((a,b)=>Math.abs(d[a])-Math.abs(d[b])),W=o.reduce((s,i,r)=>s+(d[i]>0?r+1:0),0),
+    c=srDist(n),lo=c.slice(0,W+1).reduce((s,v)=>s+v,0),hi=c.slice(W).reduce((s,v)=>s+v,0);
+  return Math.min(1,2*Math.min(lo,hi)/2**n);
+}
+function rmanova(M){ // rows subjects, cols conditions; no sphericity correction
+  const n=M.length,k=M[0].length,gm=mean(M.flat()),cm=M[0].map((_,j)=>mean(M.map(r=>r[j]))),rm=M.map(mean);
+  const ssc=n*cm.reduce((s,c)=>s+(c-gm)**2,0),sse=M.reduce((s,r,i)=>s+r.reduce((q,v,j)=>q+(v-cm[j]-rm[i]+gm)**2,0),0);
+  return pF((ssc/(k-1))/(sse/((k-1)*(n-1))),k-1,(k-1)*(n-1));
+}
+function friedman(M){
+  const n=M.length,k=M[0].length,R=Array(k).fill(0);
+  M.forEach(r=>[...r.keys()].sort((a,b)=>r[a]-r[b]).forEach((j,rank)=>R[j]+=rank+1));
+  return pChi(12/(n*k*(k+1))*R.reduce((s,v)=>s+v*v,0)-3*n*(k+1),k-1);
+}
+// STATS-END
+
+// plotting helpers
+const NS='http://www.w3.org/2000/svg';
+const S=(tag,a,p)=>{const e=document.createElementNS(NS,tag);Object.entries(a||{}).forEach(([k,v])=>e.setAttribute(k,v));p&&p.appendChild(e);return e;};
+const T=(txt,a,p)=>{const e=S('text',a,p);e.textContent=txt;return e;};
+const tip=(el,txt)=>{S('title',{},el).textContent=txt;};
+const fmt=v=>String(+v.toPrecision(3));
+const pfmt=p=>p<0.001?p.toExponential(1):p.toFixed(3);
+const $=id=>document.getElementById(id);
+function ticks(a,b,n=4){
+  const s0=(b-a)/n,p=10**Math.floor(Math.log10(s0)),e=s0/p,step=(e<1.5?1:e<3?2:e<7?5:10)*p,t=[];
+  for(let v=Math.ceil(a/step)*step;v<=b+step*1e-9;v+=step)t.push(+v.toFixed(10));
+  return t;
+}
+function frame(host,o){
+  const {w,h,x,y}=o,m=Object.assign({t:10,r:12,b:38,l:46},o.m),
+    svg=S('svg',{width:w,height:h,viewBox:`0 0 ${w} ${h}`},host),
+    sx=v=>m.l+(v-x[0])/(x[1]-x[0])*(w-m.l-m.r),
+    sy=v=>h-m.b-(v-y[0])/(y[1]-y[0])*(h-m.t-m.b);
+  (o.yt||ticks(...y)).forEach(v=>{S('line',{x1:m.l,x2:w-m.r,y1:sy(v),y2:sy(v),class:'grid'},svg);T((o.yf||fmt)(v),{x:m.l-6,y:sy(v)+4,'text-anchor':'end'},svg);});
+  (o.xt||ticks(...x)).forEach(v=>T((o.xf||fmt)(v),{x:sx(v),y:h-m.b+14,'text-anchor':'middle'},svg));
+  S('line',{x1:m.l,x2:w-m.r,y1:h-m.b,y2:h-m.b,class:'axis'},svg);
+  o.xl&&T(o.xl,{x:(m.l+w-m.r)/2,y:h-4,'text-anchor':'middle'},svg);
+  o.yl&&T(o.yl,{x:-(m.t+h-m.b)/2,y:11,transform:'rotate(-90)','text-anchor':'middle'},svg);
+  return{svg,sx,sy,m};
+}
+function qqPlot(host,v,o){
+  const n=v.length,y=[...v].sort((a,b)=>a-b),x=y.map((_,i)=>qnorm((i+1-0.375)/(n+0.25))),
+    xm=mean(x),ym=mean(y),b=x.reduce((s,xi,i)=>s+(xi-xm)*(y[i]-ym),0)/x.reduce((s,xi)=>s+(xi-xm)**2,0),a=ym-b*xm,
+    lo=Math.min(y[0],a+b*x[0]),hi=Math.max(y[n-1],a+b*x[n-1]),pad=(hi-lo)*0.08,
+    f=frame(host,{w:o.w,h:o.h,x:[x[0]-0.25,x[n-1]+0.25],y:[lo-pad,hi+pad],xl:o.xl,yl:o.yl,m:o.m,xt:o.xt});
+  S('line',{x1:f.sx(x[0]),x2:f.sx(x[n-1]),y1:f.sy(a+b*x[0]),y2:f.sy(a+b*x[n-1]),class:'ref'},f.svg);
+  y.forEach((yi,i)=>tip(S('circle',{cx:f.sx(x[i]),cy:f.sy(yi),r:o.r||4,class:'pt'},f.svg),`theoretical ${x[i].toFixed(2)}, value ${fmt(yi)}`));
+}
+function histPlot(host,v,o){
+  const n=v.length,k=Math.ceil(Math.log2(n))+1,lo=Math.min(...v),hi=Math.max(...v),bw=(hi-lo)/k||1,
+    c=Array(k).fill(0);
+  v.forEach(x=>c[Math.min(k-1,Math.floor((x-lo)/bw))]++);
+  const cm=Math.max(...c),f=frame(host,{w:o.w,h:o.h,x:[lo,lo+k*bw],y:[0,cm],yt:ticks(0,cm,Math.min(cm,4)).filter(Number.isInteger),m:o.m});
+  c.forEach((ci,i)=>tip(S('rect',{x:f.sx(lo+i*bw),y:f.sy(ci),width:f.sx(lo+bw)-f.sx(lo),height:f.sy(0)-f.sy(ci),class:'bar'},f.svg),`${fmt(lo+i*bw)} to ${fmt(lo+(i+1)*bw)}: ${ci}`));
+}
+
+
+// figure 1: assumptions
+function drawAssumptions(){
+  const N=SHAPES.normal.pdf,V=SHAPES.skew.pdf,
+    panels=[
+      ['Normality',[[[0,1,N]],[[0,1,V]]]],
+      ['Homoscedasticity',[[[-3.5,1,N],[0,1,N],[3.5,1,N]],[[-3.5,0.5,N],[0,1,N],[3.5,2,N]]]]
+    ],
+    host=$('assump');
+  host.innerHTML='<thead><tr><th></th><th>Assumption met</th><th>Assumption violated</th></tr></thead>';
+  host.appendChild(document.createElement('tbody'));
+  panels.forEach(([name,cells])=>{
+    const tr=document.createElement('tr');tr.innerHTML=`<th>${name}</th>`;host.lastChild.appendChild(tr);
+    cells.forEach(curves=>{
+      const td=document.createElement('td');tr.appendChild(td);
+      const xr=[-7,8],xs=Array.from({length:301},(_,i)=>xr[0]+i*(xr[1]-xr[0])/300),
+        f=frame(td,{w:280,h:110,x:xr,y:[0,0.85],yt:[],xt:[],m:{t:4,r:4,b:6,l:4}});
+      curves.forEach(([c,s,pdf])=>S('path',{d:'M'+xs.map(x=>`${f.sx(x)},${f.sy(Math.min(0.85,pdf((x-c)/s)/s))}`).join('L'),class:'curve'},f.svg));
+    });
+  });
+}
+
+// section 4: simulation
+const sim={shape:'normal',n:[10,10,10],s:[1,1,1]};
+const PRESETS=[
+  ['Normal, equal SDs','normal',[10,10,10],[1,1,1]],
+  ['Very skewed, balanced','vskew',[10,10,10],[1,1,1]],
+  ['Bimodal, n = 5','bimodal',[5,5,5],[1,1,1]],
+  ['Equal n, one SD 3×','normal',[7,7,7],[1,1,3]],
+  ['Handbook: n 10/7/3, SD 1/2/3','normal',[10,7,3],[1,2,3]],
+  ['Reverse: n 10/7/3, SD 3/2/1','normal',[10,7,3],[3,2,1]]
+];
+const TESTS=['One-way ANOVA',"Welch's ANOVA",'Kruskal–Wallis'];
+function buildSimControls(){
+  $('simControls').innerHTML=`<tr><td>Population shape</td><td colspan="2"><select id="shape">${Object.entries(SHAPES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}</select> <button id="rerun">Run again</button></td></tr>`+
+    `<tr><th></th><th>n</th><th>SD</th></tr>`+
+    [0,1,2].map(i=>`<tr><td>Group ${i+1}</td><td><div class="ctl"><input type="range" id="n${i}" min="3" max="30"><output id="nv${i}"></output></div></td><td><div class="ctl"><input type="range" id="s${i}" min="0.5" max="4" step="0.25"><output id="sv${i}"></output></div></td></tr>`).join('');
+  $('shape').onchange=e=>{sim.shape=e.target.value;schedule();};
+  [0,1,2].forEach(i=>{
+    $('n'+i).oninput=e=>{sim.n[i]=+e.target.value;schedule();};
+    $('s'+i).oninput=e=>{sim.s[i]=+e.target.value;schedule();};
+  });
+  $('rerun').onclick=runSim;
+  $('presets').innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+  $('presets').onclick=e=>{const p=PRESETS[e.target.dataset.i];Object.assign(sim,{shape:p[1],n:[...p[2]],s:[...p[3]]});runSim();};
+}
+function syncControls(){
+  $('shape').value=sim.shape;
+  [0,1,2].forEach(i=>{$('n'+i).value=sim.n[i];$('nv'+i).textContent=sim.n[i];$('s'+i).value=sim.s[i];$('sv'+i).textContent=sim.s[i];});
+}
+let timer;
+const schedule=()=>{syncControls();clearTimeout(timer);timer=setTimeout(runSim,120);};
+function runSim(){
+  syncControls();
+  const R=4000,sh=SHAPES[sim.shape],hits=[0,0,0];
+  for(let r=0;r<R;r++){
+    const gs=sim.n.map((n,i)=>Array.from({length:n},()=>sim.s[i]*sh.r()));
+    [anova,welch,kruskal].forEach((f,j)=>hits[j]+=f(gs)<0.05);
+  }
+  drawPops(sh);
+  drawBars($('fpr'),TESTS,hits.map(h=>h/R),R,['b0','b1','b2']);
+}
+function drawPops(sh){
+  const host=$('pops'),ms=Math.max(...sim.s),xr=[-3.2*ms,4.2*ms],
+    xs=Array.from({length:161},(_,i)=>xr[0]+i*(xr[1]-xr[0])/160),
+    ymax=Math.max(...sim.s.flatMap(s=>xs.map(x=>sh.pdf(x/s)/s)))*1.05;
+  host.innerHTML='';
+  sim.s.forEach((s,i)=>{
+    const d=document.createElement('div');host.appendChild(d);
+    const f=frame(d,{w:200,h:120,x:xr,y:[-ymax*0.22,ymax],yt:[],m:{t:20,r:6,b:22,l:6}});
+    T(`Group ${i+1} · n = ${sim.n[i]} · SD = ${s}`,{x:100,y:12,'text-anchor':'middle',class:'lab'},f.svg);
+    S('path',{d:'M'+xs.map(x=>`${f.sx(x)},${f.sy(sh.pdf(x/s)/s)}`).join('L')+`L${f.sx(xr[1])},${f.sy(0)}L${f.sx(xr[0])},${f.sy(0)}Z`,class:'area'},f.svg);
+    Array.from({length:sim.n[i]},()=>s*sh.r()).forEach(v=>S('circle',{cx:f.sx(v),cy:f.sy(-ymax*0.11)+(Math.random()-0.5)*8,r:3,class:'rug'},f.svg));
+  });
+}
+function drawBars(host,names,p,R,cls){
+  host.innerHTML='';
+  const k=names.length,ytop=Math.max(0.2,Math.ceil((Math.max(...p)+0.03)*20)/20),
+    f=frame(host,{w:140*k+20,h:250,x:[0,k],y:[0,ytop],xt:[],yf:v=>Math.round(v*100)+'%',yl:'False-positive rate',m:{l:52,b:30,r:50}}),
+    bw=f.sx(0.55)-f.sx(0);
+  p.forEach((pi,j)=>{
+    const cx=f.sx(j+0.5),se=1.96*Math.sqrt(pi*(1-pi)/R);
+    tip(S('rect',{x:cx-bw/2,y:f.sy(pi),width:bw,height:f.sy(0)-f.sy(pi),rx:4,class:cls[j]},f.svg),`${names[j]}: ${(pi*100).toFixed(1)}% of ${R} runs had P < 0.05`);
+    S('line',{x1:cx,x2:cx,y1:f.sy(Math.max(0,pi-se)),y2:f.sy(pi+se),class:'ci'},f.svg);
+    T((pi*100).toFixed(1)+'%',{x:cx,y:f.sy(Math.max(pi+se,0.065))-6,'text-anchor':'middle',class:'lab'},f.svg);
+    T(names[j],{x:cx,y:f.sy(0)+16,'text-anchor':'middle',class:'lab'},f.svg);
+  });
+  S('line',{x1:f.m.l,x2:f.sx(k),y1:f.sy(0.05),y2:f.sy(0.05),class:'alpha'},f.svg);
+  T('α = 5%',{x:f.sx(k)+4,y:f.sy(0.05)+4},f.svg);
+}
+
+// section 5: Shapiro-Wilk explorer
+const SWP=[0.001,0.005,0.01,0.02,0.05,0.1,0.2,0.3,0.5,0.7,0.9];
+const FAM={ // u in [0,1] sets departure from normal
+  skew:{name:'Skewed',draw:u=>{const s=2.2*u*u;return()=>Math.exp(s*rnorm());},label:u=>`lognormal, σ = ${(2.2*u*u).toFixed(2)}`},
+  bimodal:{name:'Bimodal',draw:u=>{const d=3*u;return()=>(Math.random()<0.5?-d:d)+rnorm();},label:u=>`two peaks at ±${(3*u).toFixed(2)}, each with SD 1`},
+  heavy:{name:'Heavy-tailed (outliers)',draw:u=>{const k=1+9*u;return()=>rnorm()*(Math.random()<0.1?k:1);},label:u=>`10% of values with ${(1+9*u).toFixed(1)}× the SD`},
+  flat:{name:'Flat',draw:u=>()=>Math.random()<u?(Math.random()-0.5)*Math.sqrt(12):rnorm(),label:u=>`${Math.round(u*100)}% uniform, ${Math.round((1-u)*100)}% normal`}
+};
+function swSample(fam,n,target){ // closest-P sample over random departure strengths
+  let best={d:Infinity};
+  for(let i=0;i<1500;i++){
+    const u=Math.random(),x=Array.from({length:n},fam.draw(u)),r=shapiro(x),d=Math.abs(Math.log10(r.p)-Math.log10(target));
+    best=d<best.d?{d,x,u,...r}:best;
+  }
+  return best;
+}
+let swTimer;
+function drawSW(){
+  const fam=FAM[$('swShape').value],n=+$('swN').value,target=SWP[+$('swP').value],b=swSample(fam,n,target),
+    gen=fam.draw(b.u),R=2000,hits=[0,0,0];
+  $('swNv').textContent=n;$('swPv').textContent=target;
+  $('swPlot').innerHTML='';
+  qqPlot($('swPlot'),b.x,{w:440,h:320,xl:'Theoretical quantiles',yl:'Ordered values',m:{l:50,b:38}});
+  $('swText').innerHTML=`n = ${n} · W = ${b.W.toFixed(3)} · P = ${pfmt(b.p)} · drawn from: ${fam.label(b.u)}`;
+  for(let r=0;r<R;r++){const gs=[0,1,2].map(()=>Array.from({length:n},gen));[anova,welch,kruskal].forEach((f,j)=>hits[j]+=f(gs)<0.05);}
+  $('swFp').innerHTML=`<thead><tr><th>Test</th><th>False-positive rate<br><span class="note">3 groups of n = ${n}, true null</span></th></tr></thead><tbody>`+
+    TESTS.map((name,j)=>`<tr><td>${name}</td><td>${(hits[j]/R*100).toFixed(1)}%</td></tr>`).join('')+'</tbody>';
+}
+
+// section 1: means vs ranks
+const OL_A=[3.1,3.8,4.2,4.6,5.0,5.5],OL_B=[4.9,5.6,6.0,6.4,6.9];
+function drawOutlier(){
+  const X=+$('olX').value,gs=[OL_A,[...OL_B,X]],all=gs.flat(),order=[...all].sort((a,b)=>a-b),rank=v=>order.indexOf(v)+1,
+    host=$('olPlot');
+  $('olXv').textContent=X.toFixed(1);host.innerHTML='';
+  [['Raw values',v=>v,[2,31],'Value'],['Ranks',rank,[0.5,12.5],'Rank']].forEach(([title,tf,xr,xl])=>{
+    const d=document.createElement('div');host.appendChild(d);
+    const f=frame(d,{w:380,h:130,x:xr,y:[0,3],yt:[],xl,m:{t:22,l:24,r:10,b:34},xt:title==='Ranks'?[1,3,6,9,12]:undefined});
+    T(title,{x:24,y:12,class:'lab'},f.svg);
+    gs.forEach((g,i)=>{
+      const y=f.sy(2-i);
+      T(i?'B':'A',{x:10,y:y+4,class:'lab'},f.svg);
+      g.forEach(v=>S('circle',{cx:f.sx(tf(v)),cy:y,r:5,class:'pt'},f.svg));
+      const m=mean(g.map(tf));
+      S('line',{x1:f.sx(m),x2:f.sx(m),y1:y-13,y2:y+13,class:'ref'},f.svg);
+    });
+  });
+  $('olText').innerHTML=`Orange ticks: group mean (left) and mean rank (right). Two-sample t-test P = <b>${pfmt(anova(gs))}</b> · Mann–Whitney P = <b>${pfmt(kruskal(gs))}</b>`;
+}
+
+// section 7: own data
+const TRANSFORMS={none:['None',x=>x],log:['log(x)',Math.log],log1:['log(x + 1)',x=>Math.log(x+1)],sqrt:['√x',Math.sqrt],asin:['arcsine √x (proportions)',x=>Math.asin(Math.sqrt(x))]};
+const EXAMPLE=`Baseline,Laser,Jittered
+0.42,0.60,0.52
+0.55,0.76,0.65
+0.38,0.59,0.45
+0.61,0.97,0.70
+0.47,0.84,0.38
+0.52,1.15,0.49
+0.44,1.28,0.62`;
+function plotData(){
+  const txt=$('dataIn').value.trim(),sep=/[,\t]/.test(txt)?/\s*[,\t]\s*/:/\s+/,
+    lines=txt.split(/\r?\n/).map(l=>l.split(sep)),head=lines[0],tr=TRANSFORMS[$('dTr').value][1],
+    rows=lines.slice(1).map(r=>head.map((_,j)=>tr(parseFloat(r[j])))),paired=$('dMode').value==='paired';
+  const cols=paired
+    ?head.flatMap((h,i)=>head.slice(i+1).map((h2,j)=>({name:`${h2} − ${h}`,v:rows.filter(r=>r.every(Number.isFinite)).map(r=>r[i+1+j]-r[i])})))
+    :head.map((h,j)=>({name:h,v:rows.map(r=>r[j]).filter(Number.isFinite)}));
+  const host=$('dPanels');host.innerHTML='';
+  cols.forEach(c=>{
+    const d=document.createElement('div');d.className='panel';host.appendChild(d);
+    d.insertAdjacentHTML('beforeend',`<h4>${c.name}<br>n = ${c.v.length}</h4>`);
+    histPlot(d,c.v,{w:230,h:140,m:{t:8,l:34,b:22}});
+    qqPlot(d,c.v,{w:230,h:180,xl:'Theoretical quantiles',yl:'Ordered values',m:{t:10,l:46,b:34}});
+    const sw=shapiro(c.v);
+    d.insertAdjacentHTML('beforeend',`<div class="note">mean ${fmt(mean(c.v))} · SD ${fmt(sd(c.v))}<br>Shapiro–Wilk W = ${sw.W.toFixed(3)}, P = ${pfmt(sw.p)}</div>`);
+  });
+  const sds=cols.map(c=>sd(c.v)),ns=cols.map(c=>c.v.length),ratio=Math.max(...sds)/Math.min(...sds),bal=Math.max(...ns)===Math.min(...ns),
+    dropped=rows.flat().filter(v=>!Number.isFinite(v)).length;
+  const verdict=paired
+    ?`Paired design: the test runs on these differences, so check that they look roughly symmetric with no extreme outliers. With 3+ conditions, repeated-measures ANOVA also assumes the differences have similar SDs (sphericity). Largest / smallest SD of the differences is <b>${ratio.toFixed(2)}</b>.`
+    :`Largest / smallest SD is <b>${ratio.toFixed(2)}</b>, and n is <b>${bal?'balanced':'unbalanced'}</b> (${ns.join(', ')}). `+
+      (bal?(ratio<3||Math.min(...ns)>=10?'With equal n, ANOVA is not sensitive to this much difference.':"Equal n, but the SDs differ about 3× or more with small n, so consider Welch's ANOVA or a transformation.")
+        :(ratio<1.5?"The SDs are similar. ANOVA is fine, and Welch's is a safe default with unequal n.":"Unequal n with unequal SDs is the risky case, so use Welch's (or transform first)."));
+  $('dText').innerHTML=verdict+(dropped?` <span class="note">${dropped} cell(s) were blank or undefined under this transformation and were skipped.</span>`:'')+' <span class="note">Shapiro–Wilk P is shown for reference only. Decide from the plots.</span>';
+  drawCompare(paired,cols,rows,head);
+}
+
+function smoothBoot(v,n){ // centered, variance-corrected smoothed bootstrap
+  const m=mean(v),h=0.7*sd(v);
+  return Array.from({length:n},()=>(v[Math.floor(Math.random()*v.length)]-m+h*rnorm())/Math.sqrt(1.49));
+}
+function drawCompare(paired,cols,rows,head){
+  const R=2000,M=rows.filter(r=>r.every(Number.isFinite)),k=head.length,
+    spec=!paired
+      ?{names:k===2?["Student's t","Welch's t",'Mann–Whitney']:TESTS,cls:['b0','b1','b2'],fs:[anova,welch,kruskal],
+        sim:()=>cols.map(c=>smoothBoot(c.v,c.v.length))}
+      :k===2
+        ?{names:['Paired t-test','Wilcoxon signed-rank'],cls:['b0','b2'],fs:[pairedT,signedRank],sim:()=>smoothBoot(cols[0].v,cols[0].v.length)}
+        :{names:['RM ANOVA','Friedman'],cls:['b0','b2'],fs:[rmanova,friedman],
+          sim:()=>{const cm=head.map((_,j)=>mean(M.map(r=>r[j]))),hs=head.map((_,j)=>0.7*sd(M.map(r=>r[j])));
+            return M.map(()=>M[Math.floor(Math.random()*M.length)].map((v,j)=>(v-cm[j]+hs[j]*rnorm())/Math.sqrt(1.49)));}},
+    hits=spec.fs.map(()=>0);
+  for(let r=0;r<R;r++){const x=spec.sim();spec.fs.forEach((f,j)=>hits[j]+=f(x)<0.05);}
+  drawBars($('dFpr'),spec.names,hits.map(h=>h/R),R,spec.cls);
+}
+
+// init
+drawAssumptions();
+buildSimControls();runSim();
+$('swShape').innerHTML=Object.entries(FAM).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+['swN','swP','swShape'].forEach(id=>$(id).oninput=()=>{$('swNv').textContent=$('swN').value;$('swPv').textContent=SWP[+$('swP').value];clearTimeout(swTimer);swTimer=setTimeout(drawSW,120);});
+drawSW();
+$('olX').oninput=drawOutlier;drawOutlier();
+$('dTr').innerHTML=Object.entries(TRANSFORMS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('dataIn').value=EXAMPLE;
+['dMode','dTr'].forEach(id=>$(id).onchange=plotData);
+$('dGo').onclick=plotData;
+plotData();
+const links=[...document.querySelectorAll('nav a')];
+const io=new IntersectionObserver(es=>es.filter(e=>e.isIntersecting).forEach(e=>links.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))),{rootMargin:'0px 0px -75% 0px'});
+document.querySelectorAll('main h2[id]').forEach(h=>io.observe(h));
+</script>
+</body>
+</html>
